@@ -528,7 +528,7 @@
             const departmentId = departmentMap[department];
             
             try {
-                const response = await fetch(`/api/v1/attendance/subjects?departmentId=${departmentId}&semesterId=${semester}`);
+                const response = await fetch(`/api/v1/attendance/subjects?department=${departmentId}&semester=${semester}`);
                 
                 if (!response.ok) throw new Error('Failed to load subjects');
                 

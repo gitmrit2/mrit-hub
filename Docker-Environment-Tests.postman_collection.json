@@ -1,0 +1,570 @@
+{
+	"info": {
+		"name": "Docker Environment Tests",
+		"description": "Test Docker daemon, containers, images, and environment health",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "dockerHost",
+			"value": "http://localhost:2375",
+			"type": "string",
+			"description": "Docker daemon API endpoint"
+		},
+		{
+			"key": "dockerSocket",
+			"value": "npipe:////./pipe/docker_engine",
+			"type": "string",
+			"description": "Windows Docker socket"
+		}
+	],
+	"item": [
+		{
+			"name": "🐳 Docker System Info",
+			"item": [
+				{
+					"name": "Docker Version",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/version",
+							"host": ["{{dockerHost}}"],
+							"path": ["version"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Docker API accessible', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Docker version info present', function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('Version');",
+									"    pm.expect(response).to.have.property('ApiVersion');",
+									"    pm.expect(response).to.have.property('Os');",
+									"    console.log('Docker Version:', response.Version);",
+									"    console.log('API Version:', response.ApiVersion);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Docker System Info",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/info",
+							"host": ["{{dockerHost}}"],
+							"path": ["info"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('System info retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('System has required info', function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('Containers');",
+									"    pm.expect(response).to.have.property('Images');",
+									"    pm.expect(response).to.have.property('MemTotal');",
+									"    ",
+									"    console.log('Total Containers:', response.Containers);",
+									"    console.log('Running Containers:', response.ContainersRunning);",
+									"    console.log('Total Images:', response.Images);",
+									"    console.log('Memory:', Math.round(response.MemTotal / 1024 / 1024 / 1024) + ' GB');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Docker Ping",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/_ping",
+							"host": ["{{dockerHost}}"],
+							"path": ["_ping"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Docker daemon responds to ping', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(pm.response.text()).to.equal('OK');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "📦 Container Management",
+			"item": [
+				{
+					"name": "List All Containers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/containers/json?all=true",
+							"host": ["{{dockerHost}}"],
+							"path": ["containers", "json"],
+							"query": [
+								{
+									"key": "all",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Containers list retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Container data structure valid', function () {",
+									"    const containers = pm.response.json();",
+									"    pm.expect(containers).to.be.an('array');",
+									"    ",
+									"    if (containers.length > 0) {",
+									"        const container = containers[0];",
+									"        pm.expect(container).to.have.property('Id');",
+									"        pm.expect(container).to.have.property('Names');",
+									"        pm.expect(container).to.have.property('Image');",
+									"        pm.expect(container).to.have.property('State');",
+									"    }",
+									"    ",
+									"    console.log('Total containers:', containers.length);",
+									"    containers.forEach(c => {",
+									"        console.log(`${c.Names[0]} - ${c.State} - ${c.Image}`);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List Running Containers",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/containers/json",
+							"host": ["{{dockerHost}}"],
+							"path": ["containers", "json"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Running containers retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Check MRIT Hub containers', function () {",
+									"    const containers = pm.response.json();",
+									"    const mritContainers = containers.filter(c => ",
+									"        c.Names.some(name => name.includes('mrit'))",
+									"    );",
+									"    ",
+									"    console.log('MRIT Hub containers running:', mritContainers.length);",
+									"    mritContainers.forEach(c => {",
+									"        console.log(`✅ ${c.Names[0]} - ${c.Status}`);",
+									"    });",
+									"    ",
+									"    // Store first MRIT container ID for other tests",
+									"    if (mritContainers.length > 0) {",
+									"        pm.collectionVariables.set('containerId', mritContainers[0].Id);",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Inspect Container (MRIT Backend)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/containers/mrit-backend/json",
+							"host": ["{{dockerHost}}"],
+							"path": ["containers", "mrit-backend", "json"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Container inspection successful', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Container details valid', function () {",
+									"    const container = pm.response.json();",
+									"    pm.expect(container).to.have.property('Id');",
+									"    pm.expect(container).to.have.property('State');",
+									"    pm.expect(container).to.have.property('Config');",
+									"    ",
+									"    console.log('Container Name:', container.Name);",
+									"    console.log('Status:', container.State.Status);",
+									"    console.log('Started At:', container.State.StartedAt);",
+									"    console.log('Image:', container.Config.Image);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Container Stats (MRIT Backend)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/containers/mrit-backend/stats?stream=false",
+							"host": ["{{dockerHost}}"],
+							"path": ["containers", "mrit-backend", "stats"],
+							"query": [
+								{
+									"key": "stream",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Container stats retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Stats data valid', function () {",
+									"    const stats = pm.response.json();",
+									"    pm.expect(stats).to.have.property('memory_stats');",
+									"    pm.expect(stats).to.have.property('cpu_stats');",
+									"    ",
+									"    const memUsage = Math.round(stats.memory_stats.usage / 1024 / 1024);",
+									"    const memLimit = Math.round(stats.memory_stats.limit / 1024 / 1024);",
+									"    ",
+									"    console.log(`Memory Usage: ${memUsage}MB / ${memLimit}MB`);",
+									"    console.log('CPU Usage:', stats.cpu_stats.cpu_usage);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "🖼️ Image Management",
+			"item": [
+				{
+					"name": "List All Images",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/images/json",
+							"host": ["{{dockerHost}}"],
+							"path": ["images", "json"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Images list retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Images data structure valid', function () {",
+									"    const images = pm.response.json();",
+									"    pm.expect(images).to.be.an('array');",
+									"    ",
+									"    console.log('Total images:', images.length);",
+									"    ",
+									"    // Find MRIT Hub images",
+									"    const mritImages = images.filter(img => ",
+									"        img.RepoTags && img.RepoTags.some(tag => tag.includes('mrit'))",
+									"    );",
+									"    ",
+									"    console.log('MRIT Hub images:', mritImages.length);",
+									"    mritImages.forEach(img => {",
+									"        const size = Math.round(img.Size / 1024 / 1024);",
+									"        console.log(`📦 ${img.RepoTags[0]} - ${size}MB`);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Inspect Image (MRIT Backend)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/images/mrit-hub-backend/json",
+							"host": ["{{dockerHost}}"],
+							"path": ["images", "mrit-hub-backend", "json"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Image inspection successful', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Image details valid', function () {",
+									"    const image = pm.response.json();",
+									"    pm.expect(image).to.have.property('Id');",
+									"    pm.expect(image).to.have.property('RepoTags');",
+									"    pm.expect(image).to.have.property('Size');",
+									"    ",
+									"    const sizeMB = Math.round(image.Size / 1024 / 1024);",
+									"    console.log('Image ID:', image.Id.substring(0, 12));",
+									"    console.log('Tags:', image.RepoTags);",
+									"    console.log('Size:', sizeMB + 'MB');",
+									"    console.log('Created:', image.Created);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Image History (MRIT Backend)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/images/mrit-hub-backend/history",
+							"host": ["{{dockerHost}}"],
+							"path": ["images", "mrit-hub-backend", "history"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Image history retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('History data valid', function () {",
+									"    const history = pm.response.json();",
+									"    pm.expect(history).to.be.an('array');",
+									"    ",
+									"    console.log('Image layers:', history.length);",
+									"    history.slice(0, 5).forEach((layer, i) => {",
+									"        const sizeMB = Math.round(layer.Size / 1024 / 1024);",
+									"        console.log(`Layer ${i + 1}: ${sizeMB}MB - ${layer.CreatedBy?.substring(0, 50)}...`);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "🌐 Network & Volumes",
+			"item": [
+				{
+					"name": "List Networks",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/networks",
+							"host": ["{{dockerHost}}"],
+							"path": ["networks"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Networks list retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Networks data valid', function () {",
+									"    const networks = pm.response.json();",
+									"    pm.expect(networks).to.be.an('array');",
+									"    ",
+									"    console.log('Total networks:', networks.length);",
+									"    ",
+									"    // Find MRIT network",
+									"    const mritNetwork = networks.find(n => n.Name.includes('mrit'));",
+									"    if (mritNetwork) {",
+									"        console.log('✅ MRIT Network found:', mritNetwork.Name);",
+									"        console.log('Driver:', mritNetwork.Driver);",
+									"        console.log('Containers:', Object.keys(mritNetwork.Containers || {}).length);",
+									"    }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List Volumes",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/volumes",
+							"host": ["{{dockerHost}}"],
+							"path": ["volumes"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Volumes list retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Volumes data valid', function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('Volumes');",
+									"    ",
+									"    const volumes = response.Volumes || [];",
+									"    console.log('Total volumes:', volumes.length);",
+									"    ",
+									"    // Find MRIT volumes",
+									"    const mritVolumes = volumes.filter(v => v.Name.includes('mrit'));",
+									"    console.log('MRIT Hub volumes:', mritVolumes.length);",
+									"    mritVolumes.forEach(v => {",
+									"        console.log(`📁 ${v.Name} - ${v.Driver}`);",
+									"    });",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "🔍 Health Checks",
+			"item": [
+				{
+					"name": "MRIT Hub Service Health",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://localhost:8080/api/v1/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["api", "v1", "health"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('MRIT Hub API is healthy', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Health response valid', function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.status).to.equal('ok');",
+									"    pm.expect(response.service).to.equal('mrit-hub-api');",
+									"    console.log('✅ MRIT Hub API is healthy');",
+									"    console.log('Service:', response.service);",
+									"    console.log('Version:', response.version);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Database Connection Test",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{dockerHost}}/containers/mrit-postgres/json",
+							"host": ["{{dockerHost}}"],
+							"path": ["containers", "mrit-postgres", "json"]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Database container running', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Database health check', function () {",
+									"    const container = pm.response.json();",
+									"    pm.expect(container.State.Status).to.equal('running');",
+									"    pm.expect(container.State.Health?.Status).to.equal('healthy');",
+									"    ",
+									"    console.log('✅ PostgreSQL container is healthy');",
+									"    console.log('Uptime:', container.State.Status);",
+									"    console.log('Health:', container.State.Health?.Status);",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
