@@ -1,0 +1,114 @@
+{
+	"info": {
+		"name": "Leave Management Complete Tests",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000/api/v1"
+		},
+		{
+			"key": "accessToken",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Login Faculty",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Login successful', function () {",
+							"    pm.response.to.have.status(201);",
+							"    const response = pm.response.json();",
+							"    pm.expect(response).to.have.property('accessToken');",
+							"    console.log('Token received:', response.accessToken);",
+							"    pm.environment.set('accessToken', response.accessToken);",
+							"    pm.globals.set('accessToken', response.accessToken);",
+							"    pm.collectionVariables.set('accessToken', response.accessToken);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [{"key": "Content-Type", "value": "application/json"}],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"email\": \"faculty@mysururoyal.org\", \"password\": \"password123\"}"
+				},
+				"url": "{{baseUrl}}/auth/login"
+			}
+		},
+		{
+			"name": "Get Faculty List",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Faculty list retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"    const response = pm.response.json();",
+							"    pm.expect(response).to.be.an('array');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+				"url": "{{baseUrl}}/leave/faculty-list"
+			}
+		},
+		{
+			"name": "Get Leave Balance",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Balance retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"    const response = pm.response.json();",
+							"    pm.expect(response).to.be.an('array');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+				"url": "{{baseUrl}}/leave/balance"
+			}
+		},
+		{
+			"name": "Get My Applications",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Applications retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"    const response = pm.response.json();",
+							"    pm.expect(response).to.be.an('array');",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+				"url": "{{baseUrl}}/leave/my-applications"
+			}
+		}
+	]
+}

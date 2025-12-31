@@ -1,0 +1,11 @@
+{
+  "name": "leave-management-tests",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node run-tests.js",
+    "test:ci": "newman run Leave-Management-Complete.postman_collection.json --reporters cli,junit --reporter-junit-export results.xml"
+  },
+  "devDependencies": {
+    "newman": "^6.0.0"
+  }
+}

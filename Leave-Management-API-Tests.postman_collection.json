@@ -1,0 +1,481 @@
+{
+	"info": {
+		"name": "Leave Management API Tests",
+		"description": "Complete test suite for MRIT Hub Leave Management System",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{accessToken}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000/api/v1"
+		},
+		{
+			"key": "accessToken",
+			"value": ""
+		},
+		{
+			"key": "leaveApplicationId",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "Login Faculty",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Login successful', function () {",
+									"    pm.response.to.have.status(201);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('accessToken');",
+									"    pm.expect(response).to.have.property('user');",
+									"    pm.collectionVariables.set('accessToken', response.accessToken);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"faculty@mysururoyal.org\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Get Profile",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Profile retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('email');",
+									"    pm.expect(response).to.have.property('role');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/auth/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "profile"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Leave Types & Faculty",
+			"item": [
+				{
+					"name": "Get Leave Types",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave types retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"    pm.expect(response.length).to.be.greaterThan(0);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/types",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "types"]
+						}
+					}
+				},
+				{
+					"name": "Get Faculty List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Faculty list retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/faculty-list",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "faculty-list"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Leave Balance",
+			"item": [
+				{
+					"name": "Get Leave Balance",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave balance retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/balance",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "balance"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Leave Applications",
+			"item": [
+				{
+					"name": "Apply for Leave (CL)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave application created', function () {",
+									"    pm.response.to.have.status(201);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('id');",
+									"    pm.collectionVariables.set('leaveApplicationId', response.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"leave_type_id\": 1,\n  \"from_date\": \"2024-12-30\",\n  \"to_date\": \"2024-12-30\",\n  \"total_days\": 1,\n  \"reason\": \"Personal work - Postman test\",\n  \"substitute_faculty_id\": null\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/leave/apply",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "apply"]
+						}
+					}
+				},
+				{
+					"name": "Get My Applications",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Applications retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/my-applications",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "my-applications"]
+						}
+					}
+				},
+				{
+					"name": "Apply for Leave with Substitute",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave with substitute created', function () {",
+									"    pm.response.to.have.status(201);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('id');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"leave_type_id\": 2,\n  \"from_date\": \"2024-12-31\",\n  \"to_date\": \"2025-01-01\",\n  \"total_days\": 2,\n  \"reason\": \"Sick leave - Postman test\",\n  \"substitute_faculty_id\": 2\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/leave/apply",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "apply"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Approvals",
+			"item": [
+				{
+					"name": "Get Substitute Approvals",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Substitute approvals retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/pending-approvals/substitute",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "pending-approvals", "substitute"]
+						}
+					}
+				},
+				{
+					"name": "Get HOD Approvals",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('HOD approvals retrieved', function () {",
+									"    pm.response.to.have.status(200);",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.be.an('array');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/pending-approvals/hod",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "pending-approvals", "hod"]
+						}
+					}
+				},
+				{
+					"name": "Approve Leave (Substitute)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave approved by substitute', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"approved\": true,\n  \"comments\": \"Approved by substitute - Postman test\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/leave/approve/{{leaveApplicationId}}/substitute",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "approve", "{{leaveApplicationId}}", "substitute"]
+						}
+					}
+				},
+				{
+					"name": "Approve Leave (HOD)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Leave approved by HOD', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"approved\": true,\n  \"comments\": \"Final approval by HOD - Postman test\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/leave/approve/{{leaveApplicationId}}/hod",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "approve", "{{leaveApplicationId}}", "hod"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Error Cases",
+			"item": [
+				{
+					"name": "Apply Invalid Leave",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Invalid leave rejected', function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"leave_type_id\": 999,\n  \"from_date\": \"2024-12-30\",\n  \"to_date\": \"2024-12-29\",\n  \"total_days\": -1,\n  \"reason\": \"\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/leave/apply",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "apply"]
+						}
+					}
+				},
+				{
+					"name": "Unauthorized Access",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Unauthorized access blocked', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/leave/balance",
+							"host": ["{{baseUrl}}"],
+							"path": ["leave", "balance"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

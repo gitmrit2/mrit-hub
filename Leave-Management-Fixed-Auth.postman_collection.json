@@ -1,0 +1,179 @@
+{
+	"info": {
+		"name": "Leave Management API Tests - Fixed Auth",
+		"description": "Complete test suite with explicit auth headers",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000/api/v1"
+		},
+		{
+			"key": "accessToken",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Login Faculty",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Login successful', function () {",
+							"    pm.response.to.have.status(201);",
+							"    const response = pm.response.json();",
+							"    pm.expect(response).to.have.property('accessToken');",
+							"    pm.collectionVariables.set('accessToken', response.accessToken);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"faculty@mysururoyal.org\",\n  \"password\": \"password123\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": ["{{baseUrl}}"],
+					"path": ["auth", "login"]
+				}
+			}
+		},
+		{
+			"name": "Apply for Leave",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Leave application response', function () {",
+							"    pm.response.to.be.ok;",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"leave_type_id\": 1,\n  \"from_date\": \"2024-12-30\",\n  \"to_date\": \"2024-12-30\",\n  \"total_days\": 1,\n  \"reason\": \"Personal work - Postman test\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/leave/apply",
+					"host": ["{{baseUrl}}"],
+					"path": ["leave", "apply"]
+				}
+			}
+		},
+		{
+			"name": "Get My Applications",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Applications retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/leave/my-applications",
+					"host": ["{{baseUrl}}"],
+					"path": ["leave", "my-applications"]
+				}
+			}
+		},
+		{
+			"name": "Get Faculty List",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Faculty list retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/leave/faculty-list",
+					"host": ["{{baseUrl}}"],
+					"path": ["leave", "faculty-list"]
+				}
+			}
+		},
+		{
+			"name": "Get Leave Balance",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('Balance retrieved', function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/leave/balance",
+					"host": ["{{baseUrl}}"],
+					"path": ["leave", "balance"]
+				}
+			}
+		}
+	]
+}
